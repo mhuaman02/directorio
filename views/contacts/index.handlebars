@@ -4,7 +4,7 @@
   <input
     type="search"
     name="q"
-    placeholder="Buscar contacto…"
+    placeholder="Buscar contacto..."
     autocomplete="off"
     style="flex:1; max-width:400px;"
     hx-get="/contacts/search"
@@ -12,16 +12,18 @@
     hx-target="#contacts-body"
     hx-swap="innerHTML"
   >
-  <a href="/contacts/new">+ Añadir contacto</a>
+  <a href="/contacts/new">+ Anadir contacto</a>
 </div>
 
 <table>
   <thead>
     <tr>
+      <th>Tipo</th>
       <th>Nombre</th>
-      <th>Teléfono</th>
+      <th>Identificacion</th>
+      <th>Telefono</th>
       <th>Email</th>
-      <th>Añadido</th>
+      <th>Anadido</th>
     </tr>
   </thead>
   <tbody id="contacts-body">

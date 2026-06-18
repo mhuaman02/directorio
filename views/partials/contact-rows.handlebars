@@ -1,6 +1,8 @@
 {{#each contacts}}
   <tr>
+    <td>{{contactTypeLabel contact_type}}</td>
     <td><a href="/contacts/{{id}}">{{name}}</a></td>
+    <td>{{defaultValue identification}}</td>
     <td>{{defaultValue phone}}</td>
     <td>{{defaultValue email}}</td>
     <td>{{formatDate created_at}}</td>

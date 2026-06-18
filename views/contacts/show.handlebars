@@ -1,5 +1,17 @@
-<p>Teléfono: {{defaultValue contact.phone}}</p>
+<p>Tipo: {{contactTypeLabel contact.contact_type}}</p>
+<p>Identificacion: {{defaultValue contact.identification}}</p>
+
+{{#if contact.isPerson}}
+  <p>Nombres: {{defaultValue contact.first_name}}</p>
+  <p>Apellidos: {{defaultValue contact.last_name}}</p>
+{{/if}}
+
+{{#if contact.isCompany}}
+  <p>Razon social: {{defaultValue contact.business_name}}</p>
+{{/if}}
+
+<p>Telefono: {{defaultValue contact.phone}}</p>
 <p>Email: {{defaultValue contact.email}}</p>
 
 <a href="/contacts/{{contact.id}}/edit">Editar</a> |
-<a href="/">← Volver</a>
+<a href="/">Volver</a>
