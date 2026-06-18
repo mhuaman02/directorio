@@ -33,7 +33,7 @@ function createApp(options = {}) {
   app.set('view engine', 'handlebars');
   app.set('views', path.join(__dirname, 'views'));
 
-  app.use(express.urlencoded({ extended: false }));
+  app.use(express.urlencoded({ extended: false, limit: '2mb' }));
   app.use('/', createContactsRoutes(contactsController));
 
   app.use((req, res) => {

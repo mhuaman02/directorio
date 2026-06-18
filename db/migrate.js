@@ -4,6 +4,38 @@ const { createConnection } = require('./connection');
 
 const migrationsDir = path.join(__dirname, 'migrations');
 
+function columnExists(db, table, column) {
+  return db.prepare(`PRAGMA table_info(${table})`)
+    .all()
+    .some(row => row.name === column);
+}
+
+function addColumnIfMissing(db, table, column, definition) {
+  if (columnExists(db, table, column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+function ensureContactsSchema(db) {
+  addColumnIfMissing(db, 'contacts', 'contact_type', "TEXT NOT NULL DEFAULT 'person' CHECK (contact_type IN ('person', 'company'))");
+  addColumnIfMissing(db, 'contacts', 'first_name', 'TEXT');
+  addColumnIfMissing(db, 'contacts', 'last_name', 'TEXT');
+  addColumnIfMissing(db, 'contacts', 'business_name', 'TEXT');
+  addColumnIfMissing(db, 'contacts', 'identification_number', 'TEXT');
+  addColumnIfMissing(db, 'contacts', 'address', 'TEXT');
+  addColumnIfMissing(db, 'contacts', 'avatar_data', 'BLOB');
+  addColumnIfMissing(db, 'contacts', 'avatar_mime_type', 'TEXT');
+  addColumnIfMissing(db, 'contacts', 'avatar_file_name', 'TEXT');
+
+  if (columnExists(db, 'contacts', 'identification')) {
+    db.exec(`
+      UPDATE contacts
+      SET identification_number = identification
+      WHERE identification_number IS NULL
+        AND identification IS NOT NULL
+    `);
+  }
+}
+
 function migrate(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -29,8 +61,18 @@ function migrate(db) {
     if (applied.has(name)) continue;
 
     const sql = fs.readFileSync(path.join(migrationsDir, name), 'utf8');
-    applyMigration(name, sql);
+    try {
+      applyMigration(name, sql);
+    } catch (error) {
+      if (!String(error.message).includes('duplicate column name')) {
+        throw error;
+      }
+
+      db.prepare('INSERT OR IGNORE INTO schema_migrations (name) VALUES (?)').run(name);
+    }
   }
+
+  ensureContactsSchema(db);
 }
 
 if (require.main === module) {

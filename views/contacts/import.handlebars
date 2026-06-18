@@ -1,0 +1,232 @@
+<style>
+  .import-shell {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .import-panel {
+    background: #ffffff;
+    border: 1px solid #d8dee4;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
+    padding: 1.25rem;
+  }
+
+  .import-upload {
+    align-items: end;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .import-file {
+    background: #f7f9fb;
+    border: 1px dashed #9aa7b3;
+    border-radius: 10px;
+    padding: 1rem;
+  }
+
+  .import-file input {
+    margin-top: 0.5rem;
+    width: 100%;
+  }
+
+  .import-summary {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    margin: 0;
+  }
+
+  .import-summary div {
+    background: #f7f9fb;
+    border: 1px solid #e5eaf0;
+    border-radius: 10px;
+    padding: 0.85rem;
+  }
+
+  .import-summary dt {
+    color: #5b6570;
+    font-size: 0.85rem;
+    margin: 0;
+  }
+
+  .import-summary dd {
+    font-size: 1.45rem;
+    font-weight: 700;
+    margin: 0.15rem 0 0;
+  }
+
+  .import-actions {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+  }
+
+  .import-table-wrap {
+    overflow-x: auto;
+  }
+
+  .import-table {
+    font-size: 0.92rem;
+    margin-top: 0.75rem;
+    min-width: 980px;
+  }
+
+  .import-table th,
+  .import-table td {
+    vertical-align: top;
+  }
+
+  .import-status {
+    border-radius: 999px;
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    white-space: nowrap;
+  }
+
+  .import-status-valid {
+    background: #e8f7ee;
+    color: #166534;
+  }
+
+  .import-status-duplicate {
+    background: #fff4d6;
+    color: #92400e;
+  }
+
+  .import-status-warning {
+    background: #fff7ed;
+    color: #9a3412;
+  }
+
+  .import-status-invalid {
+    background: #fde8e8;
+    color: #991b1b;
+  }
+
+  .import-status-imported {
+    background: #e6f0ff;
+    color: #1d4ed8;
+  }
+
+  @media (max-width: 720px) {
+    .import-upload {
+      grid-template-columns: 1fr;
+    }
+
+    .import-actions {
+      justify-content: stretch;
+    }
+
+    .import-actions button,
+    .import-actions a {
+      width: 100%;
+    }
+  }
+</style>
+
+<div class="import-shell">
+  {{#if error}}
+    <p role="alert"><strong>{{error}}</strong></p>
+  {{/if}}
+
+  <section class="import-panel">
+    <h2>Cargar archivo</h2>
+    <form class="import-upload" method="POST" action="/contacts/import/csv" enctype="multipart/form-data">
+      <label class="import-file">
+        Archivo CSV
+        <input type="file" name="csv_file" accept=".csv,text/csv" required>
+      </label>
+      <button type="submit">Revisar archivo</button>
+    </form>
+  </section>
+
+  {{#if review}}
+    <section class="import-panel" aria-label="Novedades de importación">
+      {{#if imported}}
+        <h2>Importación finalizada</h2>
+      {{else}}
+        <h2>Novedades encontradas</h2>
+      {{/if}}
+
+      {{#if sourceFilename}}
+        <p><strong>Archivo:</strong> {{sourceFilename}}</p>
+      {{/if}}
+
+      <dl class="import-summary">
+        <div>
+          <dt>Filas revisadas</dt>
+          <dd>{{review.summary.totalRows}}</dd>
+        </div>
+        {{#if imported}}
+          <div>
+            <dt>Importados</dt>
+            <dd>{{review.summary.importedCount}}</dd>
+          </div>
+        {{else}}
+          <div>
+            <dt>Listos para importar</dt>
+            <dd>{{review.summary.importableCount}}</dd>
+          </div>
+        {{/if}}
+        <div>
+          <dt>Duplicados</dt>
+          <dd>{{review.summary.duplicateCount}}</dd>
+        </div>
+        <div>
+          <dt>Advertencias</dt>
+          <dd>{{review.summary.warningCount}}</dd>
+        </div>
+        <div>
+          <dt>Con errores</dt>
+          <dd>{{review.summary.invalidCount}}</dd>
+        </div>
+      </dl>
+
+      <div class="import-table-wrap">
+        <table class="import-table">
+          <thead>
+            <tr>
+              <th>Fila</th>
+              <th>Estado</th>
+              <th>Nombre</th>
+              <th>Tipo</th>
+              <th>Identificación</th>
+              <th>Teléfono</th>
+              <th>Email</th>
+              <th>Dirección</th>
+              <th>Novedad</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each review.rows}}
+              <tr>
+                <td>{{rowNumber}}</td>
+                <td><span class="import-status {{statusClass}}">{{statusLabel}}</span></td>
+                <td>{{defaultValue contact.name}}</td>
+                <td>{{contactTypeLabel contact.contact_type}}</td>
+                <td>{{defaultValue contact.identification_number}}</td>
+                <td>{{defaultValue contact.phone}}</td>
+                <td>{{defaultValue contact.email}}</td>
+                <td>{{defaultValue contact.address}}</td>
+                <td>{{reason}}</td>
+              </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+
+      {{#if review.hasImportable}}
+        <form class="import-actions" method="POST" action="/contacts/import/confirm">
+          <textarea name="csv_data" hidden>{{csvData}}</textarea>
+          <button type="submit">Importar contactos válidos</button>
+        </form>
+      {{/if}}
+    </section>
+  {{/if}}
+
+  <a href="/">← Volver al directorio</a>
+</div>

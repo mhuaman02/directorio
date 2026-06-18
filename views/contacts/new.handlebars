@@ -1,35 +1,161 @@
 {{#if error}}
-  <p role="alert"><strong>{{error}}</strong></p>
+  <div class="form-alert" role="alert">{{error}}</div>
 {{/if}}
 
-<form method="POST" action="/contacts">
-  <fieldset>
-    <legend>Tipo</legend>
-    <label>
-      <input type="radio" name="contact_type" value="person" {{#if form.isPerson}}checked{{/if}}>
-      Persona
-    </label>
-    <label>
-      <input type="radio" name="contact_type" value="company" {{#if form.isCompany}}checked{{/if}}>
-      Empresa
-    </label>
-  </fieldset>
+<form class="contact-form-shell" method="POST" action="/contacts" enctype="multipart/form-data" data-contact-form>
+  <aside class="avatar-panel">
+    <div class="contact-avatar avatar-preview" style="background-color: #5f6f52;" data-avatar-preview>
+      <span data-avatar-initials>?</span>
+    </div>
 
-  <fieldset>
-    <legend>Persona</legend>
-    <p><label>Nombres: <input name="first_name" value="{{form.first_name}}"></label></p>
-    <p><label>Apellidos: <input name="last_name" value="{{form.last_name}}"></label></p>
-  </fieldset>
+    <div class="avatar-tools">
+      <input type="hidden" name="avatar_editor_data" data-avatar-data>
+      <input type="hidden" name="avatar_file_name" data-avatar-file-name>
 
-  <fieldset>
-    <legend>Empresa</legend>
-    <p><label>Razón social: <input name="business_name" value="{{form.business_name}}"></label></p>
-  </fieldset>
+      <label class="file-picker">
+        <input name="avatar" type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-avatar-input>
+        <span class="file-picker-button">Seleccionar foto</span>
+      </label>
+      <span class="file-name" data-file-name>Sin foto seleccionada</span>
 
-  <p><label>Identificación: <input name="identification_number" value="{{form.identification_number}}" required></label></p>
-  <p><label>Teléfono: <input name="phone" value="{{form.phone}}"></label></p>
-  <p><label>Email: <input name="email" type="email" value="{{form.email}}"></label></p>
-  <p><button type="submit">Guardar</button></p>
+      <label class="size-editor">
+        <span>Tama&ntilde;o de imagen</span>
+        <input type="range" min="1" max="2.4" step="0.1" value="1" data-avatar-size>
+      </label>
+    </div>
+  </aside>
+
+  <section class="form-panel">
+    <fieldset class="type-picker">
+      <legend>Tipo</legend>
+      <label>
+        <input type="radio" name="contact_type" value="person" {{#if form.isPerson}}checked{{/if}}>
+        <span>Persona</span>
+      </label>
+      <label>
+        <input type="radio" name="contact_type" value="company" {{#if form.isCompany}}checked{{/if}}>
+        <span>Empresa</span>
+      </label>
+    </fieldset>
+
+    <div class="form-section" data-person-fields>
+      <h2>Persona</h2>
+      <div class="field-grid">
+        <label class="field">
+          <span>Nombres</span>
+          <input name="first_name" value="{{form.first_name}}" autocomplete="given-name">
+        </label>
+        <label class="field">
+          <span>Apellidos</span>
+          <input name="last_name" value="{{form.last_name}}" autocomplete="family-name">
+        </label>
+      </div>
+    </div>
+
+    <div class="form-section" data-company-fields>
+      <h2>Empresa</h2>
+      <label class="field">
+        <span>Raz&oacute;n social</span>
+        <input name="business_name" value="{{form.business_name}}" autocomplete="organization">
+      </label>
+    </div>
+
+    <div class="form-section">
+      <h2>Contacto</h2>
+      <div class="field-grid">
+        <label class="field">
+          <span>Identificaci&oacute;n</span>
+          <input name="identification_number" value="{{form.identification_number}}" required>
+        </label>
+        <label class="field">
+          <span>Tel&eacute;fono</span>
+          <input name="phone" value="{{form.phone}}" autocomplete="tel">
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input name="email" type="email" value="{{form.email}}" autocomplete="email">
+        </label>
+        <label class="field">
+          <span>Direcci&oacute;n</span>
+          <input name="address" value="{{form.address}}" autocomplete="street-address">
+        </label>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a class="secondary-action" href="/">Volver</a>
+      <button type="submit">Guardar</button>
+    </div>
+  </section>
 </form>
 
-<a href="/">← Volver</a>
+<script>
+  (() => {
+    const form = document.querySelector('[data-contact-form]');
+    const avatarInput = form?.querySelector('[data-avatar-input]');
+    const avatarData = form?.querySelector('[data-avatar-data]');
+    const avatarFileName = form?.querySelector('[data-avatar-file-name]');
+    const avatarPreview = form?.querySelector('[data-avatar-preview]');
+    const avatarSize = form?.querySelector('[data-avatar-size]');
+    const fileName = form?.querySelector('[data-file-name]');
+    const personFields = form?.querySelector('[data-person-fields]');
+    const companyFields = form?.querySelector('[data-company-fields]');
+    let selectedImage = null;
+
+    function setFieldGroupState(group, enabled) {
+      group.hidden = !enabled;
+      group.querySelectorAll('input').forEach((input) => {
+        input.disabled = !enabled;
+      });
+    }
+
+    function syncContactType() {
+      const type = form.querySelector('input[name="contact_type"]:checked')?.value || 'person';
+      setFieldGroupState(personFields, type === 'person');
+      setFieldGroupState(companyFields, type === 'company');
+    }
+
+    form.querySelectorAll('input[name="contact_type"]').forEach((input) => {
+      input.addEventListener('change', syncContactType);
+    });
+    syncContactType();
+
+    function renderCompressedAvatar() {
+      if (!selectedImage) return;
+
+      const outputSize = 512;
+      const zoom = Number(avatarSize.value || 1);
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+      const sourceSize = Math.min(selectedImage.naturalWidth, selectedImage.naturalHeight) / zoom;
+      const sourceX = (selectedImage.naturalWidth - sourceSize) / 2;
+      const sourceY = (selectedImage.naturalHeight - sourceSize) / 2;
+
+      canvas.width = outputSize;
+      canvas.height = outputSize;
+      context.drawImage(selectedImage, sourceX, sourceY, sourceSize, sourceSize, 0, 0, outputSize, outputSize);
+
+      const compressedData = canvas.toDataURL('image/jpeg', 0.82);
+      avatarData.value = compressedData;
+
+      const image = document.createElement('img');
+      image.alt = 'Vista previa del avatar';
+      image.dataset.avatarImage = '';
+      image.src = compressedData;
+      avatarPreview.replaceChildren(image);
+    }
+
+    avatarInput.addEventListener('change', () => {
+      const file = avatarInput.files?.[0];
+      if (!file || !file.type.startsWith('image/')) return;
+
+      selectedImage = new Image();
+      selectedImage.onload = renderCompressedAvatar;
+      selectedImage.src = URL.createObjectURL(file);
+      avatarFileName.value = file.name;
+      fileName.textContent = file.name;
+    });
+
+    avatarSize.addEventListener('input', renderCompressedAvatar);
+  })();
+</script>

@@ -1,5 +1,10 @@
+<div class="contact-title">
+  {{> avatar contact}}
+  <h2>{{contact.name}}</h2>
+</div>
+
 <p>Tipo: {{contactTypeLabel contact.contact_type}}</p>
-<p>Identificación: {{contact.identification_number}}</p>
+<p>Identificación: {{defaultValue contact.identification_number}}</p>
 
 {{#if contact.business_name}}
   <p>Razón social: {{contact.business_name}}</p>
@@ -10,6 +15,7 @@
 
 <p>Teléfono: {{defaultValue contact.phone}}</p>
 <p>Email: {{defaultValue contact.email}}</p>
+<p>Dirección: {{defaultValue contact.address}}</p>
 
 <a href="/contacts/{{contact.id}}/edit">Editar</a> |
 <a href="/">← Volver</a>
